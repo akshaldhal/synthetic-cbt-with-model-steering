@@ -10,4 +10,4 @@ wheels/
 .venv
 
 # dataset cache
-datasets/
+cache/
