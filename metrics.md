@@ -2,7 +2,9 @@
 
 Captures emotional content of language in the dialogues.
 
-## Dimensions of Emotion
+https://aclanthology.org/2025.findings-emnlp.1089.pdf
+
+### Dimensions of Emotion
 
 - **Valence:** How positive or negative the emotional content is
 - **Arousal:** How calm or high-energy the emotional content is
@@ -10,7 +12,7 @@ Captures emotional content of language in the dialogues.
     - High dominance &rarr; commanding / assertive (e.g. anger, confidence)
     - Low dominance &rarr; powerless / overwhelmed (e.g. fear, awe)
 
-## UED
+### UED Metrics
 
 - **Emotion Mean:** Average emotion score across the arc.
     - Formula: $\mu_d=\frac{1}{N}\sum_{i=1}^{N}x_{d,i}$
@@ -29,7 +31,7 @@ Captures emotional content of language in the dialogues.
 
 [1] https://aclanthology.org/2025.findings-emnlp.1089.pdf
 
-## Key
+### Key
 - $d\in\{V,A,D\}$ denotes valence, arousal, or dominance; the subscript selects the dimension.
 - $x_{d,i}$ is the score for dimension $d$ in rolling window $i$; $N$ is the number of valid window scores.
 - $\mu_d$ and $\sigma_d$ are the mean and population standard deviation of those scores.
@@ -42,7 +44,7 @@ Captures emotional content of language in the dialogues.
 - $P_{d,j}$ is the peak's distance beyond the home-base boundary for dimension $d$ (peak minus the upper boundary for a high excursion, or lower boundary minus peak for a low excursion).
 - $\bar{D}_d$, $\bar{q}_d$, and $\bar{c}_d$ are the average displacement length, rise rate, and recovery rate for dimension $d$.
 
-## Variables
+### Variables
 
 | Dimension | Emotion Mean | Emotion Variability (SD) | Average Displacement Length | Emotion Rise Rate | Emotion Recovery Rate |
 |---|---|---|---|---|---|
@@ -50,7 +52,7 @@ Captures emotional content of language in the dialogues.
 | Arousal | `emo_mean_arousal` | `emo_std_arousal` | `emo_avg_disp_length_arousal` | `emo_rise_rate_arousal` | `emo_recovery_rate_arousal` |
 | Dominance | `emo_mean_dominance` | `emo_std_dominance` | `emo_avg_disp_length_dominance` | `emo_rise_rate_dominance` | `emo_recovery_rate_dominance` |
 
-## Revisions
+### Revisions
 
 - Emotion signal: Original emo_metrics uses VADER’s single compound score per utterance. Revised rolling_vad_scores uses the NRC VAD lexicon to score valence, arousal, and dominance in overlapping 10-word windows, advancing one word at a time.
     - rolling_vad_scores averages covered words' NRC scores within each 10-word window. Then emo_mean of arc is the average of all of its valid window scores (V/A/D averaged separately)
@@ -62,7 +64,9 @@ Captures emotional content of language in the dialogues.
 
 Captures conversational rhythm in the dialogues.
 
-## Metrics
+https://aclanthology.org/2025.findings-emnlp.1144.pdf
+
+### Metrics
 
 - **`n_turns`:** Number of non-empty, non-zero-word turns for that speaker in
   the dialogue. If consecutive-turn merging is enabled, adjacent turns from
@@ -79,7 +83,7 @@ Captures conversational rhythm in the dialogues.
   is unavailable.
     - (how spread out data is relative to the average)
 
-## Notes
+### Notes
 
 A word is matched using
 `[A-Za-z0-9]+(?:'[A-Za-z]+)?`; punctuation is not counted, and contractions
@@ -88,3 +92,33 @@ such as `I'm` count as one word.
 # Why not session pacing
 
 Session pacing is difficult to measure with text / without audio. Need speech-timing measures (pauses, speech rate, etc.).
+
+# Significance measures for UED metric comparison real vs. unsteered LLM
+
+(Comparison between real dialogue & unsteered LLM-generated)
+
+All measures use one value per dialogue. Differences are LLM minus real, so a positive value means the LLM dialogues are higher.
+
+### Effect sizes (size of difference)
+
+- **diff:** LLM average minus real average, in the metric's own units.
+- **z-gap:** diff divided by how much real dialogues vary among themselves (their SD). A z-gap of 1 means the LLM average sits one typical real-dialogue spread above the real average. Rough guide: |z| around 0.2 small, around 0.5 medium, 0.8 or more large. It puts metrics on a common scale but says nothing about how reliable the gap is.
+- **Cliff's delta:** pick one real and one LLM dialogue at random. Delta is how often the LLM one is higher minus how often the real one is higher (range −1 to 1; 0 is a coin flip). It is robust to outliers and skew. Labels: below 0.147 negligible, below 0.33 small, below 0.474 medium, otherwise large.
+
+### Significance test
+
+- **p_mwu (Mann-Whitney):** if real and LLM dialogues came from the same population, how often would a difference this large appear by chance? Small means unlikely. It compares ranks, so it works for skewed data. These p-values are not adjusted for running 45 tests, so some small-effect results may be chance findings.
+    - Used in [BN et. al. (2025)](https://aclanthology.org/2025.findings-emnlp.1144.pdf)
+
+### Reading them together
+
+- **Medium or larger |delta| with a very small p-value (p < 0.001):** a clear, sizeable difference.
+- **Small |delta| with p < 0.05:** a detectable but small difference. Treat it as exploratory, since the p-values are unadjusted.
+- **Large z-gap but p not small:** possibly real, but there is not enough evidence at this sample size.
+- **Negligible |delta| and p not small:** no difference detected. This does not prove the corpora are the same.
+
+### Caveats
+
+- The 45 comparisons are correlated, since families and scopes (full, client, counselor) overlap. The overall pattern across metrics is stronger evidence than any single p-value.
+- These are lexicon-based emotion metrics. Significance does not imply clinical realism or quality.
+- With fewer than about 10 dialogues per group, treat results as descriptive.
